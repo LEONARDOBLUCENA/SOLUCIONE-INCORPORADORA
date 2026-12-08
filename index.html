@@ -1086,6 +1086,19 @@ function setFcIncluirAtraso(v){
   try{localStorage.setItem('fcIncluirAtraso',v?'1':'0');}catch(e){}
   renderFluxo();
 }
+// Checkbox "Incluir a receber e a pagar em atraso" independente, só da aba Projeção de Resultado
+// (pedido do Leonardo) — não compartilha estado com o checkbox da Visão Executiva do Caixa acima.
+function rsIncluirAtraso(){
+  if(window._rsIncluirAtraso===undefined){
+    try{window._rsIncluirAtraso=localStorage.getItem('rsIncluirAtraso')==='1';}catch(e){window._rsIncluirAtraso=false;}
+  }
+  return !!window._rsIncluirAtraso;
+}
+function setRsIncluirAtraso(v){
+  window._rsIncluirAtraso=!!v;
+  try{localStorage.setItem('rsIncluirAtraso',v?'1':'0');}catch(e){}
+  if(typeof abrirResumoSocios==='function')abrirResumoSocios();
+}
 
 // ---------- Visão Executiva do Caixa — reaproveita o saldo mensal já calculado no renderFluxo ----------
 function renderVisaoExecutivaCaixa(colKeys,colAno,colMes,saldo,ci){
@@ -2171,7 +2184,7 @@ function renderResumoEstoque(unidades){
     +'</tbody></table></div>'
   +'</div>';
 }
-function renderEstoqueTable(){const tbody=document.getElementById('body-estoque');if(!tbody)return;const obras=[...new Set(DATA.csv.map(r=>r.cc).filter(Boolean))];const ol=document.getElementById('est-obra-list');if(ol)ol.innerHTML=obras.map(o=>'<option value="'+o+'">').join('');const fObra=document.getElementById('fe-obra')?.value||'';const filtered=DATA.estoque.filter(u=>!fObra||ccMatch(u.obra,fObra));const totalVal=filtered.reduce((s,u)=>s+(u.venda||0),0);set('count-estoque',filtered.length+' unidade'+(filtered.length!==1?'s':''));set('total-estoque',fmt(totalVal));renderResumoEstoque(filtered);if(!filtered.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty-state"><p>Nenhuma unidade</p></div></td></tr>';return;}tbody.innerHTML=filtered.map((r,i)=>'<tr><td>'+r.obra+'</td><td>'+r.unidade+'</td><td><span class="badge '+(r.status==='Disponível'?'bg-green':r.status==='Vendido'?'bg-red':'bg-gold')+'">'+r.status+'</span></td><td class="r">'+(r.area?r.area.toLocaleString('pt-BR',{minimumFractionDigits:2})+'m²':'—')+'</td><td class="r">'+(r.venda?fmt(r.venda):'—')+'</td><td style="text-align:center"><button onclick="removerEstoque('+DATA.estoque.indexOf(r)+')" style="background:none;border:none;color:var(--danger);cursor:pointer">&#10005;</button></td></tr>').join('');}
+function renderEstoqueTable(){const tbody=document.getElementById('body-estoque');if(!tbody)return;const obras=[...new Set(DATA.csv.map(r=>r.cc).filter(Boolean))];const ol=document.getElementById('est-obra-list');if(ol)ol.innerHTML=obras.map(o=>'<option value="'+o+'">').join('');const fObra=document.getElementById('fe-obra')?.value||'';const filtered=DATA.estoque.filter(u=>!fObra||ccMatch(u.obra,fObra));const totalVal=filtered.reduce((s,u)=>s+(u.venda||0),0);set('count-estoque',filtered.length+' unidade'+(filtered.length!==1?'s':''));set('total-estoque',fmt(totalVal));renderResumoEstoque(filtered);if(!filtered.length){tbody.innerHTML='<tr><td colspan="7"><div class="empty-state"><p>Nenhuma unidade</p></div></td></tr>';return;}tbody.innerHTML=filtered.map((r,i)=>'<tr><td>'+r.obra+'</td><td>'+r.unidade+'</td><td><span class="badge '+(r.status==='Disponível'?'bg-green':r.status==='Vendido'?'bg-red':'bg-gold')+'">'+r.status+'</span></td><td class="r">'+(r.area?r.area.toLocaleString('pt-BR',{minimumFractionDigits:2})+'m²':'—')+'</td><td class="r">'+(r.venda?fmt(r.venda):'—')+'</td><td style="text-align:center"><input type="checkbox" '+(r.permuta?'checked':'')+' onchange="toggleEstoquePermuta('+DATA.estoque.indexOf(r)+',this.checked)" style="cursor:pointer" title="Unidade de permuta — sai da projeção de Estoque e entra em Permuta de Unidade, na Projeção de Resultado"></td><td style="text-align:center"><button onclick="removerEstoque('+DATA.estoque.indexOf(r)+')" style="background:none;border:none;color:var(--danger);cursor:pointer">&#10005;</button></td></tr>').join('');}
 function renomearObra(){
   var de=document.getElementById('est-rename-de')?.value.trim();
   var para=document.getElementById('est-rename-para')?.value.trim();
@@ -2188,6 +2201,9 @@ function renomearObra(){
   document.getElementById('est-rename-para').value='';
 }
 function removerEstoque(i){DATA.estoque.splice(i,1);renderEstoqueTable();renderFluxo();autoSave();}
+// Permuta (pedido do Leonardo): marca/desmarca a unidade como permuta — sai da coluna Estoque e
+// passa a aparecer na coluna "Permuta de Unidade" na Projeção de Resultado.
+function toggleEstoquePermuta(i,checked){if(!DATA.estoque[i])return;DATA.estoque[i].permuta=!!checked;renderEstoqueTable();renderFluxo();autoSave();}
 function updateDtlhFilters(){const cur=document.getElementById('dt-obra')?.value||'';const obras=[...new Set([...DATA.csv.map(r=>r.cc),...Object.values(DATA.orcamentoMensal||{}).map(e=>e.obra)].filter(Boolean))].sort();const el=document.getElementById('dt-obra');if(el){el.innerHTML='<option value="">Todas as obras</option>'+obras.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>').join('');}}
 function clearDtlhFilters(){const el=document.getElementById('dt-obra');if(el)el.value='';renderDtlh();}
 function getDtF(){return{obra:document.getElementById('dt-obra')?.value||'',ano:document.getElementById('dt-ano')?.value||'',mes:document.getElementById('dt-mes')?.value||''};}
@@ -3382,7 +3398,10 @@ function atualizarComissaoEstoque(v){
   abrirResumoSocios();
 }
 function abrirResumoSocios(dataEntrega){
-  var obraSel=document.getElementById('fc-obra')?document.getElementById('fc-obra').value:'';
+  // Filtro de Obra independente do Fluxo de Caixa (pedido do Leonardo): popula e lê do próprio
+  // <select id="rs-obra"> da aba Projeção de Resultado, sem olhar pro "fc-obra".
+  {const obrasVistasRS=new Map();DATA.csv.map(r=>r.cc).filter(Boolean).forEach(o=>{const k=normCC(o);if(!obrasVistasRS.has(k))obrasVistasRS.set(k,o.trim());});fillSelect('rs-obra',[...obrasVistasRS.values()].sort(),v=>v,v=>v);}
+  var obraSel=document.getElementById('rs-obra')?document.getElementById('rs-obra').value:'';
   // "Data da Entrega" (pedido do Leonardo, 18/09/2026): filtro de corte por mês/ano — quando
   // preenchido (ex: 2027-09), considera custos e entradas somente ATÉ E INCLUINDO esse mês
   // (inclusive), em todas as linhas do pop-up (bloco operacional + bloco de Empréstimos + Saldo
@@ -3403,9 +3422,10 @@ function abrirResumoSocios(dataEntrega){
   }
   var EMPR_FAT_COD=['10501','1.05.03'],EMPR_PAG_COD=['20307','1.05.03','10598'];
   var codigoDe=function(c){return (c||'').split(' - ')[0].trim();};
-  // Vencidos (provisão de mês já passado) seguem o checkbox "Incluir a receber e a pagar em
-  // atraso" da Visão Executiva — assim o Resumo bate com o gráfico do Fluxo de Caixa.
-  var incluirAtrasoRS=fcIncluirAtraso();
+  // Vencidos (provisão de mês já passado) seguem o checkbox independente "Incluir a receber e a
+  // pagar em atraso" da própria aba Projeção de Resultado (não o da Visão Executiva do Caixa).
+  var incluirAtrasoRS=rsIncluirAtraso();
+  {const cbRS=document.getElementById('rs-incluir-atraso');if(cbRS)cbRS.checked=incluirAtrasoRS;}
   var hojeRS=new Date(),chaveAtualRS=hojeRS.getFullYear()*100+hojeRS.getMonth();
   var linhas=(DATA.csv||[]).filter(function(r){
     if(r.porBens)return false; // baixa "Por Bens" não é caixa real
@@ -3470,8 +3490,14 @@ function abrirResumoSocios(dataEntrega){
   // Estoque (pedido do Leonardo, 10/11/2026): projeção do que entra/sai se o estoque disponível
   // (unidades ainda não vendidas) for vendido — Entradas = valor total do estoque; Comercial = 8%;
   // Imposto Afetação = 4%. Segue a Obra selecionada no topo da aba, igual ao resto do Resumo.
+  // Permuta (pedido do Leonardo): unidade marcada como "Permuta" na aba Estoque sai da projeção de
+  // Estoque (não entra mais em estoqueTotal, nem na comissão/imposto de afetação calculados sobre
+  // ele) e o valor dela aparece isolado na coluna "Permuta de Unidade".
   var estoqueObraRS=(DATA.estoque||[]).filter(function(u){return !obraSel||ccMatch(u.obra||'',obraSel);});
-  var estoqueTotal=estoqueObraRS.reduce(function(s,u){return s+(parseFloat(u.venda)||0);},0);
+  var estoqueNormalRS=estoqueObraRS.filter(function(u){return !u.permuta;});
+  var estoquePermutaRS=estoqueObraRS.filter(function(u){return !!u.permuta;});
+  var estoqueTotal=estoqueNormalRS.reduce(function(s,u){return s+(parseFloat(u.venda)||0);},0);
+  var permutaTotal=estoquePermutaRS.reduce(function(s,u){return s+(parseFloat(u.venda)||0);},0);
   // Percentual de comissão sobre o Estoque — editável pelo Leonardo direto na linha "Custo
   // Comercial" (pedido de 11/11/2026); persistido em DATA.comissaoEstoquePct, default 8%.
   if(DATA.comissaoEstoquePct==null)DATA.comissaoEstoquePct=8;
@@ -3539,12 +3565,15 @@ function abrirResumoSocios(dataEntrega){
     var corLabel=opts.cor||'#222';
     var temEstoque=opts.estoque!=null;
     var est=temEstoque?opts.estoque:0;
-    var tot=rz+pv+est;
-    var corRz=corLabel,corPv=corLabel,corEst=corLabel,corTot=corLabel;
+    var temPermuta=opts.permuta!=null;
+    var perm=temPermuta?opts.permuta:0;
+    var tot=rz+pv+est+perm;
+    var corRz=corLabel,corPv=corLabel,corEst=corLabel,corPerm=corLabel,corTot=corLabel;
     if(opts.corAuto){
       corRz=rz>=0?VERDE_FONTE:VERMELHO_FONTE;
       corPv=pv>=0?VERDE_FONTE:VERMELHO_FONTE;
       corEst=est>=0?VERDE_FONTE:VERMELHO_FONTE;
+      corPerm=perm>=0?VERDE_FONTE:VERMELHO_FONTE;
       corTot=tot>=0?VERDE_FONTE:VERMELHO_FONTE;
     }
     var borda=opts.borda?'border-top:2px solid '+opts.borda+';':'';
@@ -3557,11 +3586,12 @@ function abrirResumoSocios(dataEntrega){
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corRz+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(rz,corRz,'rz')+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corPv+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(pv,corPv,'pv')+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corEst+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+(opts.estoqueEditor?opts.estoqueEditor:(temEstoque?fmt(est):'—'))+'</td>'
+      +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corPerm+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+(temPermuta?fmt(perm):'—')+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corTot+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(tot,corTot,'total')+'</td></tr>';
   };
-  var espacador='<tr><td colspan="5" style="padding:6px"></td></tr>';
+  var espacador='<tr><td colspan="6" style="padding:6px"></td></tr>';
   var rows='';
-  rows+=linhaTbl('Entradas',entrRz,entrPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS',estoque:estoqueTotal});
+  rows+=linhaTbl('Entradas',entrRz,entrPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS',estoque:estoqueTotal,permuta:permutaTotal});
   rows+=espacador;
   // TOTAL DESPESAS reposicionado logo acima de Custo de Obra (pedido do Leonardo, 10/11/2026) —
   // continua calculado depois de todas as despesas (variáveis já somadas acima), só muda a ordem
@@ -3580,7 +3610,7 @@ function abrirResumoSocios(dataEntrega){
   // "SALDO" renomeado para "Saldo Empreendimento" (pedido do Leonardo, 18/09/2026) — deixa claro
   // que essa linha é só o resultado operacional do empreendimento, sem o bloco de Empréstimos
   // (que tem sua própria linha "Saldo Empréstimos" logo abaixo).
-  rows+=linhaTbl('Saldo Empreendimento',saldoRz,saldoPv,{bold:true,bg:CINZA_BG,corAuto:true,cat:'SALDO',estoque:saldoEstoque});
+  rows+=linhaTbl('Saldo Empreendimento',saldoRz,saldoPv,{bold:true,bg:CINZA_BG,corAuto:true,cat:'SALDO',estoque:saldoEstoque,permuta:permutaTotal});
   rows+=espacador;
   rows+=linhaTbl('Entrada por Empréstimo',emprEntrRz,emprEntrPv,{bold:true,bg:VERDE_BG,cat:'EMPR_ENTRADA'});
   // Total Saída Empréstimo reposicionado logo acima de Consórcios/Financiamento/Empréstimo
@@ -3590,9 +3620,9 @@ function abrirResumoSocios(dataEntrega){
   rows+=linhaTbl('Juros por Empréstimos',-jurosRz,-jurosPv,{cat:'JUROS'});
   rows+=linhaTbl('Saldo Empréstimos',saldoEmprRz,saldoEmprPv,{bold:true,bg:CINZA_BG,corAuto:true,cat:'SALDO_EMPR'});
   rows+=espacador;
-  rows+=linhaTbl('Entradas Totais',entrTotRz,entrTotPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS_TOTAIS',estoque:estoqueTotal});
+  rows+=linhaTbl('Entradas Totais',entrTotRz,entrTotPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS_TOTAIS',estoque:estoqueTotal,permuta:permutaTotal});
   rows+=linhaTbl('Saídas Totais',-saidTotRz,-saidTotPv,{bold:true,bg:VERMELHO_BG,cat:'SAIDAS_TOTAIS',estoque:-totDespEstoque});
-  rows+=linhaTbl('Saldo Geral',saldoGeralRz,saldoGeralPv,{bold:true,bg:CINZA_BG,corAuto:true,borda:'#999',cat:'SALDO_GERAL',estoque:saldoEstoque});
+  rows+=linhaTbl('Saldo Geral',saldoGeralRz,saldoGeralPv,{bold:true,bg:CINZA_BG,corAuto:true,borda:'#999',cat:'SALDO_GERAL',estoque:saldoEstoque,permuta:permutaTotal});
   var _rsHtml='<div style="background:#fff;border-radius:10px;padding:24px;max-width:760px;width:94%;display:flex;flex-direction:column;gap:14px;font-family:\'DM Sans\',sans-serif;max-height:90vh;overflow-y:auto">'
     +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:16px;font-family:\'Playfair Display\',serif">Projeção de Resultado</span><button onclick="fecharSyncSienge()" style="background:none;border:none;font-size:18px;cursor:pointer;line-height:1">×</button></div>'
     +'<div style="font-size:13px;color:var(--text3)">'+(obraSel?obraSel:'Todas as obras')+' — histórico completo</div>'
@@ -3601,17 +3631,19 @@ function abrirResumoSocios(dataEntrega){
     +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Realizado</th>'
     +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Provisionado</th>'
     +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Estoque</th>'
+    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Permuta de Unidade</th>'
     +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Total</th></tr></thead>'
     +'<tbody>'+rows+'</tbody></table></div>'
-    +'<div style="font-size:11px;color:var(--text3)">'+(incluirAtrasoRS?'A receber/a pagar em atraso: <b>incluídos</b>':'A receber/a pagar em atraso: <b>fora</b>')+' (segue o checkbox da Visão Executiva do Caixa).</div>'
+    +'<div style="font-size:11px;color:var(--text3)">'+(incluirAtrasoRS?'A receber/a pagar em atraso: <b>incluídos</b>':'A receber/a pagar em atraso: <b>fora</b>')+' (checkbox independente desta aba).</div>'
     +'<div style="font-size:11px;color:var(--text3)">'+linhas.length+' lançamento(s) no total. Realizado = já efetivado em caixa; Provisionado = ainda em aberto (\'a pagar\'/\'a receber\', exceto Custo de Obra, que usa o Previsto cadastrado); despesas exibidas como valor positivo (saída).</div>'
-    +'<div style="font-size:11px;color:var(--text3)">Estoque = projeção caso as '+estoqueObraRS.length+' unidade(s) disponível(is) ('+fmt(estoqueTotal)+') sejam vendidas: Entradas = valor total do estoque; Custo Comercial = '+comissaoEstoquePct+'% (editável na linha Custo Comercial); Imposto Afetação = 4%. Total = Realizado + Provisionado + Estoque.</div>'
+    +'<div style="font-size:11px;color:var(--text3)">Estoque = projeção caso as '+estoqueNormalRS.length+' unidade(s) disponível(is) não marcadas como Permuta ('+fmt(estoqueTotal)+') sejam vendidas: Entradas = valor total do estoque; Custo Comercial = '+comissaoEstoquePct+'% (editável na linha Custo Comercial); Imposto Afetação = 4%.</div>'
+    +'<div style="font-size:11px;color:var(--text3)">Permuta de Unidade = valor das '+estoquePermutaRS.length+' unidade(s) marcada(s) como Permuta na aba Estoque ('+fmt(permutaTotal)+') — sai da projeção de Estoque e entra aqui, sem comissão nem imposto de afetação. Total = Realizado + Provisionado + Estoque + Permuta de Unidade.</div>'
     +'</div>';
   // Resumo de Sócios fixo na página (pedido do Leonardo, 09/11/2026): quando existe o container
-  // #fc-resumo-socios-inline (aba Fluxo de Caixa, no lugar do antigo card de Movimentações),
-  // renderiza ali mesmo, sem modal. O filtro "Data da Entrega" é só deste bloco — não mexe no
-  // resto da página. A obra segue o filtro "Obra" do topo da aba; os vencidos seguem o checkbox
-  // da Visão Executiva (para bater com o gráfico).
+  // #fc-resumo-socios-inline (aba Projeção de Resultado), renderiza ali mesmo, sem modal. O filtro
+  // "Data da Entrega", a Obra ("rs-obra") e o checkbox de atraso ("rs-incluir-atraso") são todos
+  // independentes do Fluxo de Caixa (pedido do Leonardo) — não seguem mais o "fc-obra" nem o
+  // checkbox da Visão Executiva do Caixa.
   var inl=document.getElementById('fc-resumo-socios-inline');
   if(inl){
     inl.innerHTML=_rsHtml;
@@ -3652,7 +3684,7 @@ function abrirResumoSocios(dataEntrega){
 // manual cadastrado por obra/mês), então nesse caso a "lista" é sintética: um item por mês do
 // DATA.previsto, no lugar de um lançamento real do CSV.
 function abrirDetalheResumoSocios(cat,coluna,label){
-  var obraSel=document.getElementById('fc-obra')?document.getElementById('fc-obra').value:'';
+  var obraSel=document.getElementById('rs-obra')?document.getElementById('rs-obra').value:'';
   var dataEntrega=window._rsDataEntrega||'';
   var chaveCorte=null,mesDE=null,anoDE=null;
   if(dataEntrega){
@@ -3662,13 +3694,14 @@ function abrirDetalheResumoSocios(cat,coluna,label){
   }
   var EMPR_FAT_COD=['10501','1.05.03'],EMPR_PAG_COD=['20307','1.05.03','10598'];
   var codigoDe=function(c){return (c||'').split(' - ')[0].trim();};
-  var incluirAtrasoDet=fcIncluirAtraso();
+  // Vencidos seguem o checkbox independente da Projeção de Resultado (não o da Visão Executiva).
+  var incluirAtrasoDet=rsIncluirAtraso();
   var hojeDet=new Date(),chaveAtualDet=hojeDet.getFullYear()*100+hojeDet.getMonth();
   var base=(DATA.csv||[]).filter(function(r){
     if(r.porBens)return false;
     if(obraSel&&!ccMatch(r.cc||'',obraSel))return false;
     if(chaveCorte!=null&&r.ano!=null&&r.mes!=null&&(r.ano*100+r.mes)>chaveCorte)return false;
-    // Vencidos seguem o checkbox da Visão Executiva — mesma regra do Resumo de Sócios.
+    // Vencidos seguem o checkbox independente da Projeção de Resultado.
     if(!incluirAtrasoDet&&r.ano!=null&&r.mes!=null&&(r.ano*100+r.mes)<chaveAtualDet){
       var compDet=(r.complemento||'').toLowerCase();
       if(r.tipo==='FATURAMENTO'&&compDet.includes('a receber'))return false;
@@ -4276,7 +4309,7 @@ function removerOrcamento(i){DATA.orcamento.splice(i,1);renderOrcamentoTable();r
 function importarOrcamento(input){const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:''});rows.forEach(r=>{const obra=String(r['Obra']||r['obra']||'').trim(),desc=String(r['Descrição']||r['Descricao']||'').trim(),val=parseBRNum(String(r['Valor']||r['valor']||'0'));if(obra&&desc&&val)DATA.orcamento.push({obra,totalizador:String(r['Totalizador']||'').trim(),codigo:String(r['Código']||r['Codigo']||'').trim(),descricao:desc,valor:val});});renderOrcamentoTable();renderDtlh();alert(DATA.orcamento.length+' itens.');}catch(err){alert('Erro: '+err.message);}};reader.readAsArrayBuffer(file);input.value='';}
 function exportarEstoque(){
   const fObra=document.getElementById('fe-obra')?.value||'';
-  const rows=DATA.estoque.filter(u=>!fObra||ccMatch(u.obra,fObra)).map(r=>({'Obra':r.obra,'Unidade':r.unidade,'Status':r.status||'','Área (m²)':r.area||'','Valor (R$)':(r.venda||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}));
+  const rows=DATA.estoque.filter(u=>!fObra||ccMatch(u.obra,fObra)).map(r=>({'Obra':r.obra,'Unidade':r.unidade,'Status':r.status||'','Área (m²)':r.area||'','Valor (R$)':(r.venda||0).toLocaleString('pt-BR',{minimumFractionDigits:2}),'Permuta':r.permuta?'Sim':'Não'}));
   if(!rows.length){alert('Nenhuma unidade para exportar.');return;}
   const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(rows,{raw:false});
   XLSX.utils.book_append_sheet(wb,ws,'Estoque');
@@ -4717,7 +4750,19 @@ tbody td.r{text-align:right;font-variant-numeric:tabular-nums}
 
 <div class="page" id="page-projecao">
   <div class="sec-title">Projeção de Resultado</div>
-  <div class="sec-sub">Resultado projetado por sócio/parte, a partir do Fluxo de Caixa — Entradas, Saídas e Resumo seguem na aba Fluxo de Caixa</div>
+  <div class="sec-sub">Resultado projetado por sócio/parte — filtro de Obra e "incluir em atraso" independentes do Fluxo de Caixa; Entradas, Saídas e Resumo seguem na aba Fluxo de Caixa</div>
+
+  <div class="filters-bar" style="margin-bottom:16px;flex-wrap:wrap;align-items:flex-end;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span class="filter-label">Obra</span>
+      <select class="filter-select" id="rs-obra" onchange="abrirResumoSocios()" style="min-width:180px"><option value="">Todas as obras</option></select>
+    </div>
+    <div style="width:1px;align-self:stretch;background:var(--border)"></div>
+    <label style="font-size:12px;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap">
+      <input type="checkbox" id="rs-incluir-atraso" onchange="setRsIncluirAtraso(this.checked)" style="cursor:pointer">
+      Incluir a receber e a pagar em atraso
+    </label>
+  </div>
 
   <div style="display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch">
   <!-- Resumo Financeiro oculto (pedido do Leonardo, 09/11/2026): duplicava o Resumo de Sócios.
@@ -5384,11 +5429,12 @@ function exportarOrcamento(){}
             <th>Status</th>
             <th class="r">Área</th>
             <th class="r">Valor (R$)</th>
+            <th style="width:70px;text-align:center">Permuta</th>
             <th style="width:60px;text-align:center">Ação</th>
           </tr>
         </thead>
         <tbody id="body-estoque">
-          <tr><td colspan="6"><div class="empty-state"><p>Nenhuma unidade cadastrada</p></div></td></tr>
+          <tr><td colspan="7"><div class="empty-state"><p>Nenhuma unidade cadastrada</p></div></td></tr>
         </tbody>
       </table>
     </div>
