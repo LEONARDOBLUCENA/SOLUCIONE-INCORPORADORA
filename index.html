@@ -2148,7 +2148,7 @@ function restoreJSON(input){const file=input.files[0];if(!file)return;const read
 </script>
 <script>
 
-function adicionarEstoque(){const obra=document.getElementById('est-obra').value.trim(),unidade=document.getElementById('est-unidade').value.trim(),status=document.getElementById('est-status').value,area=parseBRNum(document.getElementById('est-area').value),venda=parseBRNum(document.getElementById('est-venda').value);if(!obra||!unidade){alert('Preencha Obra e Unidade.');return;}DATA.estoque.push({obra,unidade,status,area,venda});['est-obra','est-unidade','est-area','est-venda'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderEstoqueTable();}
+function adicionarEstoque(){const obra=document.getElementById('est-obra').value.trim(),unidade=document.getElementById('est-unidade').value.trim(),status=document.getElementById('est-status').value,area=parseBRNum(document.getElementById('est-area').value),venda=parseBRNum(document.getElementById('est-venda').value);if(!obra||!unidade){alert('Preencha Obra e Unidade.');return;}DATA.estoque.push({obra,unidade,status,area,venda});['est-obra','est-unidade','est-area','est-venda'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderEstoqueTable();renderFluxo();autoSave();}
 function renderResumoEstoque(unidades){
   const el=document.getElementById('resumo-estoque');
   if(!el)return;
@@ -2187,7 +2187,7 @@ function renomearObra(){
   document.getElementById('est-rename-de').value='';
   document.getElementById('est-rename-para').value='';
 }
-function removerEstoque(i){DATA.estoque.splice(i,1);renderEstoqueTable();}
+function removerEstoque(i){DATA.estoque.splice(i,1);renderEstoqueTable();renderFluxo();autoSave();}
 function updateDtlhFilters(){const cur=document.getElementById('dt-obra')?.value||'';const obras=[...new Set([...DATA.csv.map(r=>r.cc),...Object.values(DATA.orcamentoMensal||{}).map(e=>e.obra)].filter(Boolean))].sort();const el=document.getElementById('dt-obra');if(el){el.innerHTML='<option value="">Todas as obras</option>'+obras.map(o=>'<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>').join('');}}
 function clearDtlhFilters(){const el=document.getElementById('dt-obra');if(el)el.value='';renderDtlh();}
 function getDtF(){return{obra:document.getElementById('dt-obra')?.value||'',ano:document.getElementById('dt-ano')?.value||'',mes:document.getElementById('dt-mes')?.value||''};}
