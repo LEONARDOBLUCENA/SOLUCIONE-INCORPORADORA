@@ -2111,8 +2111,20 @@ async function ghubSave(){
 async function jbinLoad(){
   setJbinStatus('loading');
   try{
-    // Leitura via raw.githubusercontent.com — sem autenticação, sem CORS
-    const r=await fetch(GHUB.raw+'?t='+Date.now());
+    // Leitura via raw.githubusercontent.com — sem autenticação, sem CORS. MAS: quando lido pela
+    // branch ("main"), o raw.githubusercontent.com fica em cache de CDN por alguns minutos, MESMO
+    // com o "?t=" de cache-busting (o Fastly ignora query string nessa rota) — era por isso que
+    // uma edição (ex.: estoque) podia "voltar" logo depois de um F5: o save em si funcionava, só
+    // que o F5 lia uma cópia em cache de ANTES do save. Corrigido lendo pelo SHA do commit mais
+    // recente em vez da branch: cada commit tem uma URL única, nunca servida em cache antes, então
+    // a leitura sempre reflete o commit mais recente.
+    let _ref='main';
+    try{
+      const rc=await fetch('https://api.github.com/repos/'+GHUB.repo+'/commits/main',
+        {headers:{'Authorization':'token '+GHUB.token,'User-Agent':'solucione-bi'}});
+      if(rc.ok){const jc=await rc.json();if(jc&&jc.sha)_ref=jc.sha;}
+    }catch(eRef){/* se falhar, cai no fallback "main" acima */}
+    const r=await fetch('https://raw.githubusercontent.com/'+GHUB.repo+'/'+_ref+'/'+GHUB.file+'?t='+Date.now());
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
     if(!d||!d.csv)return setJbinStatus('empty');
