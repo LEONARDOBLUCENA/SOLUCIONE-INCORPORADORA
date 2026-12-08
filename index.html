@@ -1100,10 +1100,10 @@ function renderVisaoExecutivaCaixa(colKeys,colAno,colMes,saldo,ci){
   let idxPior=0;for(let i=1;i<saldo.length;i++)if(saldo[i]<saldo[idxPior])idxPior=i;
   const mesesNegativos=saldo.filter(v=>v<0).length;
   const fmtM=v=>{const s=v<0?'-':'';const a=Math.abs(v);return s+'R$ '+(a>=1000000?(a/1000000).toFixed(1)+'M':a>=1000?(a/1000).toFixed(0)+' mil':a.toFixed(0));};
-  const kpiCard=(label,valor,sub,ruim)=>'<div style="background:'+(ruim?'#FDECEA':'#fff')+';border:1px solid '+(ruim?'#F5C6C0':'var(--border)')+';border-radius:6px;padding:12px 14px">'
+  const kpiCard=(label,valor,sub,ruim)=>'<div style="background:#fff;border:1px solid var(--border);border-left:3px solid '+(ruim?'#B5443C':'var(--border)')+';border-radius:6px;padding:12px 14px">'
     +'<div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:4px">'+label+'</div>'
-    +'<div style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:'+(ruim?'#C0392B':'var(--text)')+'">'+valor+'</div>'
-    +(sub?'<div style="font-size:10px;color:'+(ruim?'#C0392B':'var(--text3)')+';margin-top:3px">'+sub+'</div>':'')
+    +'<div style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:'+(ruim?'#B5443C':'var(--text)')+'">'+valor+'</div>'
+    +(sub?'<div style="font-size:10px;color:'+(ruim?'#B5443C':'var(--text3)')+';margin-top:3px">'+sub+'</div>':'')
   +'</div>';
   {const cb=document.getElementById('fc-incluir-atraso');if(cb)cb.checked=fcIncluirAtraso();
    const av=document.getElementById('fc-atraso-aviso');const inf=window._fcAtrasoInfo;
@@ -1137,7 +1137,7 @@ function renderVisaoExecutivaCaixa(colKeys,colAno,colMes,saldo,ci){
   if(CHARTS['visaoCaixa'])CHARTS['visaoCaixa'].destroy();
   CHARTS['visaoCaixa']=new Chart(ctx,{type:'bar',
     data:{labels:colKeys.map((_,i)=>MESES_ABR[colMes[i]]+'/'+String(colAno[i]).slice(2)),
-      datasets:[{data:saldo,backgroundColor:saldo.map(v=>v>=0?'#1B6B35':'#C0392B'),borderRadius:2}]},
+      datasets:[{data:saldo,backgroundColor:saldo.map(v=>v>=0?'#2F5C94':'#B5443C'),borderRadius:2}]},
     options:{responsive:false,maintainAspectRatio:false,plugins:{legend:{display:false},
       tooltip:{callbacks:{label:c=>fmtM(c.parsed.y)}}},
       scales:{y:{ticks:{callback:v=>v>=1000000||v<=-1000000?(v/1000000).toFixed(1)+'M':(v/1000).toFixed(0)+'k'}},
@@ -1488,25 +1488,25 @@ function renderFluxo(){
   // Resumo — Faturamento / Despesas (Pagamentos + Previsto) / Saldo de Caixa
   const theadR=document.getElementById('thead-fc-resumo'),tbodyR=document.getElementById('tbody-fc-resumo');
   if(theadR&&tbodyR){
-    const thSDr='text-align:left;padding:8px 12px;width:300px;'+SD+'#f5f5f5;top:0';
-    theadR.innerHTML='<tr style="background:#f5f5f5">'
+    const thSDr='text-align:left;padding:8px 12px;width:300px;'+SD+'#16325C;top:0;color:#fff';
+    theadR.innerHTML='<tr style="background:#16325C">'
       +'<th style="'+thSDr+'"></th>'
-      +'<th class="r" style="padding:6px 8px;width:90px;font-size:10px;background:#f5f5f5;position:sticky;top:0;color:#666">Acum.<br>Anterior</th>'
-      +colKeys.map((k,i)=>'<th class="r" style="padding:6px 8px;width:80px;font-size:11px;position:sticky;top:0;background:#f5f5f5">'+MESES_ABR[colMes[i]]+'/'+colAno[i]
-        +(k>=chaveAtualFluxo?'<br><span style="font-size:8px;font-weight:700;color:#B7950B;letter-spacing:.04em" title="Mês ainda não fechado — inclui provisão (\'a pagar\'/\'a receber\') em aberto">PREVISTO</span>':'')
+      +'<th class="r" style="padding:6px 8px;width:90px;font-size:10px;background:#16325C;position:sticky;top:0;color:#fff">Acum.<br>Anterior</th>'
+      +colKeys.map((k,i)=>'<th class="r" style="padding:6px 8px;width:80px;font-size:11px;position:sticky;top:0;background:#16325C;color:#fff">'+MESES_ABR[colMes[i]]+'/'+colAno[i]
+        +(k>=chaveAtualFluxo?'<br><span style="font-size:8px;font-weight:700;color:#F3C969;letter-spacing:.04em" title="Mês ainda não fechado — inclui provisão (\'a pagar\'/\'a receber\') em aberto">PREVISTO</span>':'')
         +'</th>').join('')
-      +'<th class="r" style="padding:6px 10px;width:90px;background:#ececec;position:sticky;top:0">Total</th></tr>';
+      +'<th class="r" style="padding:6px 10px;width:90px;background:#0B1A2E;color:#fff;position:sticky;top:0">Total</th></tr>';
     const acumPagTotal=pagN.reduce((s,c)=>s+acumPag(c),0);
     const tdAcumDashR='<td class="r" style="padding:5px 6px;font-size:11px;background:#1a5276;color:rgba(255,255,255,.4)">—</td>';
     const rowsR=
-      '<tr style="background:#c8e6c9;font-weight:700"><td '+tdSB('#c8e6c9')+'>Entradas</td>'
-      +'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(acumFatTot)+'</td>'
-      +tFM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(v)+'</td>').join('')
-      +'<td class="r" style="padding:5px 8px;background:#f4f4f4">'+f2(acumFatTot+tFM.reduce((s,v)=>s+v,0))+'</td></tr>'
-      +'<tr style="background:#FADBD8;font-weight:700"><td '+tdSB('#FADBD8')+'>Despesas</td>'
-      +'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(acumPagTotal)+'</td>'
-      +pagPrevMes.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(v)+'</td>').join('')
-      +'<td class="r" style="padding:5px 8px;background:#f4f4f4">'+f2(acumPagTotal+pagPrevTot)+'</td></tr>'
+      '<tr style="background:#fff;font-weight:700;border-bottom:1px solid var(--border)"><td style="'+SD+'#fff;padding:5px 12px;font-size:11px;font-weight:700;color:#1D4273">Entradas</td>'
+      +'<td class="r" style="padding:5px 6px;font-size:11px;color:#1D4273">'+f2(acumFatTot)+'</td>'
+      +tFM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:#1D4273">'+f2(v)+'</td>').join('')
+      +'<td class="r" style="padding:5px 8px;background:#f4f4f4;color:#1D4273">'+f2(acumFatTot+tFM.reduce((s,v)=>s+v,0))+'</td></tr>'
+      +'<tr style="background:#fff;font-weight:700;border-bottom:1px solid var(--border)"><td style="'+SD+'#fff;padding:5px 12px;font-size:11px;font-weight:700;color:#8A3A34">Despesas</td>'
+      +'<td class="r" style="padding:5px 6px;font-size:11px;color:#8A3A34">'+f2(acumPagTotal)+'</td>'
+      +pagPrevMes.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:#8A3A34">'+f2(v)+'</td>').join('')
+      +'<td class="r" style="padding:5px 8px;background:#f4f4f4;color:#8A3A34">'+f2(acumPagTotal+pagPrevTot)+'</td></tr>'
       +'<tr style="background:#1a5276;font-weight:700"><td style="'+SD+'#1a5276;padding:6px 12px;font-size:11px;color:#fff">Saldo de Caixa</td>'
       +tdAcumDashR
       +saldo.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:'+(v>=0?'#A9DFBF':'#F1948A')+'">'+f2(v)+'</td>').join('')
@@ -1947,24 +1947,24 @@ function renderFluxoReal(){
   // Resumo — Entradas Realizadas / Despesas Realizadas / Saldo de Caixa Real
   const theadR=document.getElementById('thead-fcr-resumo'),tbodyR=document.getElementById('tbody-fcr-resumo');
   if(theadR&&tbodyR){
-    const thSDr='text-align:left;padding:8px 12px;width:300px;'+SD+'#f5f5f5;top:0';
-    theadR.innerHTML='<tr style="background:#f5f5f5">'
+    const thSDr='text-align:left;padding:8px 12px;width:300px;'+SD+'#16325C;top:0;color:#fff';
+    theadR.innerHTML='<tr style="background:#16325C">'
       +'<th style="'+thSDr+'"></th>'
-      +'<th class="r" style="padding:6px 8px;width:90px;font-size:10px;background:#f5f5f5;position:sticky;top:0;color:#666">Acum.<br>Anterior</th>'
-      +colKeys.map((k,i)=>'<th class="r" style="padding:6px 8px;width:80px;font-size:11px;position:sticky;top:0;background:#f5f5f5">'+MESES_ABR[colMes[i]]+'/'+colAno[i]
+      +'<th class="r" style="padding:6px 8px;width:90px;font-size:10px;background:#16325C;position:sticky;top:0;color:#fff">Acum.<br>Anterior</th>'
+      +colKeys.map((k,i)=>'<th class="r" style="padding:6px 8px;width:80px;font-size:11px;position:sticky;top:0;background:#16325C;color:#fff">'+MESES_ABR[colMes[i]]+'/'+colAno[i]
         +'</th>').join('')
-      +'<th class="r" style="padding:6px 10px;width:90px;background:#ececec;position:sticky;top:0">Total</th></tr>';
+      +'<th class="r" style="padding:6px 10px;width:90px;background:#0B1A2E;color:#fff;position:sticky;top:0">Total</th></tr>';
     const acumPagTotal=pagN.reduce((s,c)=>s+acumPag(c),0);
     const tdAcumDashR='<td class="r" style="padding:5px 6px;font-size:11px;background:#1a5276;color:rgba(255,255,255,.4)">—</td>';
     const rowsR=
-      '<tr style="background:#c8e6c9;font-weight:700"><td '+tdSB('#c8e6c9')+'>Entradas</td>'
-      +'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(acumFatTot)+'</td>'
-      +tFM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(v)+'</td>').join('')
-      +'<td class="r" style="padding:5px 8px;background:#f4f4f4">'+f2(acumFatTot+tFM.reduce((s,v)=>s+v,0))+'</td></tr>'
-      +'<tr style="background:#FADBD8;font-weight:700"><td '+tdSB('#FADBD8')+'>Despesas</td>'
-      +'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(acumPagTotal)+'</td>'
-      +tPM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px">'+f2(v)+'</td>').join('')
-      +'<td class="r" style="padding:5px 8px;background:#f4f4f4">'+f2(acumPagTotal+tPM.reduce((s,v)=>s+v,0))+'</td></tr>'
+      '<tr style="background:#fff;font-weight:700;border-bottom:1px solid var(--border)"><td style="'+SD+'#fff;padding:5px 12px;font-size:11px;font-weight:700;color:#1D4273">Entradas</td>'
+      +'<td class="r" style="padding:5px 6px;font-size:11px;color:#1D4273">'+f2(acumFatTot)+'</td>'
+      +tFM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:#1D4273">'+f2(v)+'</td>').join('')
+      +'<td class="r" style="padding:5px 8px;background:#f4f4f4;color:#1D4273">'+f2(acumFatTot+tFM.reduce((s,v)=>s+v,0))+'</td></tr>'
+      +'<tr style="background:#fff;font-weight:700;border-bottom:1px solid var(--border)"><td style="'+SD+'#fff;padding:5px 12px;font-size:11px;font-weight:700;color:#8A3A34">Despesas</td>'
+      +'<td class="r" style="padding:5px 6px;font-size:11px;color:#8A3A34">'+f2(acumPagTotal)+'</td>'
+      +tPM.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:#8A3A34">'+f2(v)+'</td>').join('')
+      +'<td class="r" style="padding:5px 8px;background:#f4f4f4;color:#8A3A34">'+f2(acumPagTotal+tPM.reduce((s,v)=>s+v,0))+'</td></tr>'
       +'<tr style="background:#1a5276;font-weight:700"><td style="'+SD+'#1a5276;padding:6px 12px;font-size:11px;color:#fff">Saldo de Caixa</td>'
       +tdAcumDashR
       +saldo.map(v=>'<td class="r" style="padding:5px 6px;font-size:11px;color:'+(v>=0?'#A9DFBF':'#F1948A')+'">'+f2(v)+'</td>').join('')
@@ -3516,8 +3516,8 @@ function abrirResumoSocios(dataEntrega){
   var totSaidaEmprRz=consorcRz+jurosRz,totSaidaEmprPv=consorcPv+jurosPv;
   // Verde/vermelho discretos e cinza leve, mesmas cores usadas em outros popups do BI
   // (Previsão Longo/Curto Prazo) para Entradas/Saídas — mantém consistência visual.
-  var VERDE_BG='#EAF6EC',VERMELHO_BG='#FBEAEA',CINZA_BG='#F0F0F0';
-  var VERDE_FONTE='#1B6B35',VERMELHO_FONTE='#C0392B';
+  var VERDE_BG='#EDF1F7',VERMELHO_BG='#EDF1F7',CINZA_BG='#EDF1F7';
+  var VERDE_FONTE='#1D6B46',VERMELHO_FONTE='#B5443C';
   // corAuto (pedido do Leonardo, 18/09/2026): nas linhas de SALDO, a cor é calculada POR COLUNA
   // (Realizado, Provisionado e Total avaliados cada um pelo seu próprio sinal), em vez de uma
   // única cor pra linha inteira baseada na soma — antes, uma coluna positiva podia aparecer em
@@ -3597,11 +3597,11 @@ function abrirResumoSocios(dataEntrega){
     +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:16px;font-family:\'Playfair Display\',serif">Projeção de Resultado</span><button onclick="fecharSyncSienge()" style="background:none;border:none;font-size:18px;cursor:pointer;line-height:1">×</button></div>'
     +'<div style="font-size:13px;color:var(--text3)">'+(obraSel?obraSel:'Todas as obras')+' — histórico completo</div>'
     +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">'
-    +'<thead><tr style="background:#f5f5f5"><th style="text-align:left;padding:7px 12px;font-size:11px;color:#666">Categoria</th>'
-    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#666">Realizado</th>'
-    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#666">Provisionado</th>'
-    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#666">Estoque</th>'
-    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#666">Total</th></tr></thead>'
+    +'<thead><tr style="background:#16325C"><th style="text-align:left;padding:7px 12px;font-size:11px;color:#fff">Categoria</th>'
+    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Realizado</th>'
+    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Provisionado</th>'
+    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Estoque</th>'
+    +'<th class="r" style="padding:7px 10px;font-size:11px;color:#fff">Total</th></tr></thead>'
     +'<tbody>'+rows+'</tbody></table></div>'
     +'<div style="font-size:11px;color:var(--text3)">'+(incluirAtrasoRS?'A receber/a pagar em atraso: <b>incluídos</b>':'A receber/a pagar em atraso: <b>fora</b>')+' (segue o checkbox da Visão Executiva do Caixa).</div>'
     +'<div style="font-size:11px;color:var(--text3)">'+linhas.length+' lançamento(s) no total. Realizado = já efetivado em caixa; Provisionado = ainda em aberto (\'a pagar\'/\'a receber\', exceto Custo de Obra, que usa o Previsto cadastrado); despesas exibidas como valor positivo (saída).</div>'
@@ -4643,8 +4643,8 @@ tbody td.r{text-align:right;font-variant-numeric:tabular-nums}
       <div style="height:180px" id="fc-visao-exec-chart-wrap"><canvas id="fc-visao-exec-chart"></canvas></div>
     </div>
     <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--text3)">
-      <span><span style="display:inline-block;width:9px;height:9px;background:#1B6B35;margin-right:5px;vertical-align:middle"></span>Saldo positivo</span>
-      <span><span style="display:inline-block;width:9px;height:9px;background:#C0392B;margin-right:5px;vertical-align:middle"></span>Saldo negativo — risco de caixa</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#2F5C94;margin-right:5px;vertical-align:middle"></span>Saldo positivo</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#B5443C;margin-right:5px;vertical-align:middle"></span>Saldo negativo — risco de caixa</span>
     </div>
   </div>
 
