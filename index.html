@@ -3594,7 +3594,7 @@ function abrirResumoSocios(dataEntrega){
       if(!opts.cat)return txt;
       return '<span onclick="abrirDetalheResumoSocios(\''+opts.cat+'\',\''+coluna+'\',\''+label.replace(/'/g,"\\'")+'\')" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="Clique para ver o que compõe">'+txt+'</span>';
     };
-    exportRows.push({label:label,rz:rz,pv:pv,est:temEstoque?est:null,perm:temPermuta?perm:null,tot:tot,bold:!!opts.bold});
+    exportRows.push({label:label,rz:rz,pv:pv,est:temEstoque?est:null,perm:temPermuta?perm:null,tot:tot,bold:!!opts.bold,borda:!!opts.borda});
     return '<tr><td style="padding:7px 12px;font-size:12px;background:'+bg+';color:'+corLabel+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+label+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corRz+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(rz,corRz,'rz')+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corPv+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(pv,corPv,'pv')+'</td>'
@@ -4273,52 +4273,87 @@ function exportarProjecaoXLS(){
   XLSX.utils.book_append_sheet(wb,ws,'Projecao Mensal');
   XLSX.writeFile(wb,'Solucione_Projecao_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
 }
-// Exportar para Excel da Projeção de Resultado (pedido do Leonardo, 10/12/2026): planilha limpa,
-// com cabeçalho, indentação das despesas, linhas de total em destaque e cor condicional
-// (verde=positivo / vermelho=negativo) nos valores — igual à leitura da tela. Usa exatamente os
-// mesmos números já calculados em abrirResumoSocios() (window._rsExportRows/_rsExportMeta),
-// preenchidos toda vez que a aba Projeção de Resultado é redesenhada, então a planilha nunca pode
-// divergir do que está na tela.
+// Exportar para Excel da Projeção de Resultado (pedido do Leonardo, 10/12/2026 e ajustado em
+// 10/12/2026 após o 1º print): planilha estilo executivo — linhas de total com fundo cinza-azulado
+// e número em verde/vermelho discretos (só nelas; linhas de detalhe ficam em preto, sem cor), igual
+// ao que o Leonardo desenhou à mão no print de referência. Usa ExcelJS (não o xlsx.js do resto do
+// BI) porque esta é a única forma de gravar cor de fundo/fonte de verdade num .xlsx — testei a
+// xlsx.js diretamente (inspecionando o arquivo gerado por dentro) e confirmei que ela só grava
+// formato numérico, nunca preenchimento ou fonte, então não dava pra fazer esse estilo com ela.
+// Usa exatamente os mesmos números já calculados em abrirResumoSocios()
+// (window._rsExportRows/_rsExportMeta), preenchidos toda vez que a aba Projeção de Resultado é
+// redesenhada, então a planilha nunca pode divergir do que está na tela.
 function exportarProjecaoResultadoXLS(){
   var rowsData=window._rsExportRows,meta=window._rsExportMeta;
   if(!rowsData||!rowsData.length){alert('Abra a aba Projeção de Resultado antes de exportar.');return;}
+  if(typeof ExcelJS==='undefined'){alert('Biblioteca de Excel ainda carregando, tente novamente em alguns segundos.');return;}
   var temPermuta=rowsData.some(function(r){return !r.espacador&&r.perm!=null;});
   var temEstoque=rowsData.some(function(r){return !r.espacador&&r.est!=null;});
   var header=['Categoria','Realizado (R$)','Provisionado (R$)'];
   if(temEstoque)header.push('Estoque (R$)');
   if(temPermuta)header.push('Permuta de Unidade (R$)');
   header.push('Total (R$)');
-  var aoa=[['PROJEÇÃO DE RESULTADO'],
-    ['Obra: '+meta.obra+'   |   A receber/a pagar em atraso: '+(meta.incluirAtraso?'incluídos':'fora')+(meta.dataEntrega?'   |   Data de corte: '+meta.dataEntrega:'')],
-    ['Gerado em '+new Date().toLocaleString('pt-BR')],
-    [],
-    header];
-  var firstDataRow=aoa.length; // índice (0-based) da 1ª linha de dado, pra formatação condicional
+  var nCols=header.length;
+  var NAVY='FF16325C',FAIXA='FFEDF1F7',VERDE='FF1D6B46',VERMELHO='FFB5443C',CINZA3='FF6B7280';
+
+  var wb=new ExcelJS.Workbook();
+  var ws=wb.addWorksheet('Projeção de Resultado');
+  ws.columns=[{width:34}].concat(Array(nCols-1).fill(0).map(function(){return{width:20};}));
+
+  var subtitulo='Obra: '+meta.obra+'   |   A receber/a pagar em atraso: '+(meta.incluirAtraso?'incluídos':'fora')+(meta.dataEntrega?'   |   Data de corte: '+meta.dataEntrega:'');
+  ws.mergeCells(1,1,1,nCols);
+  ws.getCell(1,1).value='PROJEÇÃO DE RESULTADO';
+  ws.getCell(1,1).font={bold:true,size:14,color:{argb:NAVY}};
+  ws.mergeCells(2,1,2,nCols);
+  ws.getCell(2,1).value=subtitulo;
+  ws.getCell(2,1).font={size:10,italic:true,color:{argb:CINZA3}};
+  ws.mergeCells(3,1,3,nCols);
+  ws.getCell(3,1).value='Gerado em '+new Date().toLocaleString('pt-BR');
+  ws.getCell(3,1).font={size:9,italic:true,color:{argb:CINZA3}};
+  ws.addRow([]);
+
+  var headerRow=ws.addRow(header);
+  headerRow.eachCell(function(cell,colNum){
+    cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};
+    cell.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};
+    cell.alignment=colNum===1?{vertical:'middle'}:{vertical:'middle',horizontal:'right'};
+  });
+
+  var numFmt='#,##0.00;-#,##0.00';
   rowsData.forEach(function(r){
-    if(r.espacador){aoa.push([]);return;}
-    var linha=[(r.bold?r.label.toUpperCase():'   '+r.label),r.rz,r.pv];
+    if(r.espacador){ws.addRow([]);return;}
+    var linha=[r.bold?r.label.toUpperCase():r.label,r.rz,r.pv];
     if(temEstoque)linha.push(r.est==null?'—':r.est);
     if(temPermuta)linha.push(r.perm==null?'—':r.perm);
     linha.push(r.tot);
-    aoa.push(linha);
+    var row=ws.addRow(linha);
+    var labelCell=row.getCell(1);
+    if(!r.bold)labelCell.alignment={indent:1};
+    row.eachCell(function(cell,colNum){
+      if(colNum>1&&typeof cell.value==='number')cell.numFmt=numFmt;
+      if(r.bold){
+        cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:FAIXA}};
+        if(colNum===1){cell.font={bold:true,color:{argb:NAVY}};}
+        else if(typeof cell.value==='number'){cell.font={bold:true,color:{argb:cell.value>=0?VERDE:VERMELHO}};}
+        else{cell.font={bold:true,color:{argb:NAVY}};}
+        if(r.borda)cell.border={top:{style:'thin',color:{argb:'FF999999'}}};
+      }
+    });
   });
-  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);
-  var nCols=header.length;
-  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nCols-1}},{s:{r:1,c:0},e:{r:1,c:nCols-1}},{s:{r:2,c:0},e:{r:2,c:nCols-1}}];
-  ws['!cols']=[{wch:34}].concat(Array(nCols-1).fill({wch:20}));
-  // Cor condicional (verde=positivo / vermelho=negativo), igual à tela — aplicada via formato de
-  // número do Excel (funciona em qualquer versão do Excel/Sheets, sem depender de estilo de
-  // célula, que a biblioteca usada aqui não grava de forma confiável).
-  var numFmt='[Green]#,##0.00;[Red]-#,##0.00;0,00';
-  for(var r=firstDataRow;r<aoa.length;r++){
-    for(var c=1;c<nCols;c++){
-      var addr=XLSX.utils.encode_cell({r:r,c:c});
-      var cell=ws[addr];
-      if(cell&&typeof cell.v==='number')cell.z=numFmt;
-    }
-  }
-  XLSX.utils.book_append_sheet(wb,ws,'Projeção de Resultado');
-  XLSX.writeFile(wb,'Solucione_Projecao_Resultado_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
+
+  ws.views=[{state:'frozen',ySplit:5}];
+
+  wb.xlsx.writeBuffer().then(function(buffer){
+    var blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download='Solucione_Projecao_Resultado_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }).catch(function(err){alert('Erro ao gerar Excel: '+err.message);});
 }
 function adicionarOrcamento(){const obra=document.getElementById('orc-obra').value.trim(),tot=document.getElementById('orc-totalizador').value.trim(),cod=document.getElementById('orc-codigo').value.trim(),desc=document.getElementById('orc-descricao').value.trim(),val=parseBRNum(document.getElementById('orc-valor').value);if(!obra||!desc||!val){alert('Preencha Obra, Descrição e Valor.');return;}DATA.orcamento.push({obra,totalizador:tot,codigo:cod,descricao:desc,valor:val});['orc-obra','orc-totalizador','orc-codigo','orc-descricao','orc-valor'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderOrcamentoTable();renderDtlh();}
 function fPct(r,o){return o?'<span style="font-size:10px;font-weight:600;color:'+(r/o>1?'#C0392B':'#1B6B35')+'">'+(r/o*100).toFixed(1)+'%</span>':'<span style="color:#ccc;font-size:10px">—</span>';}
@@ -4458,6 +4493,11 @@ function exportarOrcamento(){if(!DATA.orcamento.length){alert('Nenhum item.');re
 
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- ExcelJS (pedido do Leonardo, 10/12/2026): usado só pela Projeção de Resultado, que precisa de
+     cor de preenchimento/fonte real nas células. A biblioteca xlsx.js acima não grava esse tipo de
+     estilo em .xlsx (testado: só grava formato numérico) — por isso essa segunda biblioteca,
+     mantendo xlsx.js intacta para todos os outros botões "Exportar para Excel" do BI. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
