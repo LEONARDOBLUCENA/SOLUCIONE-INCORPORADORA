@@ -3594,6 +3594,7 @@ function abrirResumoSocios(dataEntrega){
       if(!opts.cat)return txt;
       return '<span onclick="abrirDetalheResumoSocios(\''+opts.cat+'\',\''+coluna+'\',\''+label.replace(/'/g,"\\'")+'\')" style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="Clique para ver o que compõe">'+txt+'</span>';
     };
+    exportRows.push({label:label,rz:rz,pv:pv,est:temEstoque?est:null,perm:temPermuta?perm:null,tot:tot,bold:!!opts.bold});
     return '<tr><td style="padding:7px 12px;font-size:12px;background:'+bg+';color:'+corLabel+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+label+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corRz+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(rz,corRz,'rz')+'</td>'
       +'<td class="r" style="padding:7px 10px;font-size:12px;background:'+bg+';color:'+corPv+';font-weight:'+bold+';'+borda+';white-space:nowrap">'+cell(pv,corPv,'pv')+'</td>'
@@ -3603,8 +3604,12 @@ function abrirResumoSocios(dataEntrega){
   };
   var espacador='<tr><td colspan="6" style="padding:6px"></td></tr>';
   var rows='';
+  // Espelha, linha a linha, tudo que linhaTbl() desenha na tela — usado só pelo botão "Exportar
+  // para Excel" (pedido do Leonardo, 10/12/2026). Reaproveita o MESMO cálculo da tabela em vez de
+  // recalcular nada, então a planilha nunca pode divergir do que está na tela.
+  var exportRows=[];
   rows+=linhaTbl('Entradas',entrRz,entrPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS',estoque:estoqueTotal,permuta:permutaTotal});
-  rows+=espacador;
+  rows+=espacador;exportRows.push({espacador:true});
   // TOTAL DESPESAS reposicionado logo acima de Custo de Obra (pedido do Leonardo, 10/11/2026) —
   // continua calculado depois de todas as despesas (variáveis já somadas acima), só muda a ordem
   // de exibição na tabela.
@@ -3623,7 +3628,7 @@ function abrirResumoSocios(dataEntrega){
   // que essa linha é só o resultado operacional do empreendimento, sem o bloco de Empréstimos
   // (que tem sua própria linha "Saldo Empréstimos" logo abaixo).
   rows+=linhaTbl('Saldo Empreendimento',saldoRz,saldoPv,{bold:true,bg:CINZA_BG,corAuto:true,cat:'SALDO',estoque:saldoEstoque,permuta:permutaTotal});
-  rows+=espacador;
+  rows+=espacador;exportRows.push({espacador:true});
   rows+=linhaTbl('Entrada por Empréstimo',emprEntrRz,emprEntrPv,{bold:true,bg:VERDE_BG,cat:'EMPR_ENTRADA'});
   // Total Saída Empréstimo reposicionado logo acima de Consórcios/Financiamento/Empréstimo
   // (pedido do Leonardo, 10/11/2026) — mesmo valor, só muda a ordem de exibição.
@@ -3631,12 +3636,28 @@ function abrirResumoSocios(dataEntrega){
   rows+=linhaTbl('Consórcios/Financiamento/Empréstimo',-consorcRz,-consorcPv,{cat:'CONSORCIO'});
   rows+=linhaTbl('Juros por Empréstimos',-jurosRz,-jurosPv,{cat:'JUROS'});
   rows+=linhaTbl('Saldo Empréstimos',saldoEmprRz,saldoEmprPv,{bold:true,bg:CINZA_BG,corAuto:true,cat:'SALDO_EMPR'});
-  rows+=espacador;
+  rows+=espacador;exportRows.push({espacador:true});
   rows+=linhaTbl('Entradas Totais',entrTotRz,entrTotPv,{bold:true,bg:VERDE_BG,cat:'ENTRADAS_TOTAIS',estoque:estoqueTotal,permuta:permutaTotal});
   rows+=linhaTbl('Saídas Totais',-saidTotRz,-saidTotPv,{bold:true,bg:VERMELHO_BG,cat:'SAIDAS_TOTAIS',estoque:-totDespEstoque});
   rows+=linhaTbl('Saldo Geral',saldoGeralRz,saldoGeralPv,{bold:true,bg:CINZA_BG,corAuto:true,borda:'#999',cat:'SALDO_GERAL',estoque:saldoEstoque,permuta:permutaTotal});
+  // Dados para o botão "Exportar para Excel" (pedido do Leonardo, 10/12/2026) — guardados à parte
+  // do HTML, para a planilha ler os mesmos números já calculados acima, sem reprocessar nada.
+  window._rsExportRows=exportRows;
+  window._rsExportMeta={
+    obra:obraSel?obraSel:'Todas as obras',
+    incluirAtraso:incluirAtrasoRS,
+    totalLancamentos:linhas.length,
+    estoqueQtd:estoqueNormalRS.length,estoqueTotal:estoqueTotal,
+    permutaQtd:estoquePermutaRS.length,permutaTotal:permutaTotal,
+    comissaoEstoquePct:comissaoEstoquePct,
+    dataEntrega:dataEntrega||''
+  };
   var _rsHtml='<div style="background:#fff;border-radius:10px;padding:24px;max-width:760px;width:94%;display:flex;flex-direction:column;gap:14px;font-family:\'DM Sans\',sans-serif;max-height:90vh;overflow-y:auto">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:16px;font-family:\'Playfair Display\',serif">Projeção de Resultado</span><button onclick="fecharSyncSienge()" style="background:none;border:none;font-size:18px;cursor:pointer;line-height:1">×</button></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:16px;font-family:\'Playfair Display\',serif">Projeção de Resultado</span>'
+    +'<span style="display:flex;align-items:center;gap:10px">'
+    +'<button onclick="exportarProjecaoResultadoXLS()" style="background:#16325C;color:#fff;border:none;padding:6px 12px;font-family:\'DM Sans\',sans-serif;font-size:12px;cursor:pointer;border-radius:4px">&#8595; Exportar para Excel</button>'
+    +'<button onclick="fecharSyncSienge()" style="background:none;border:none;font-size:18px;cursor:pointer;line-height:1">×</button>'
+    +'</span></div>'
     +'<div style="font-size:13px;color:var(--text3)">'+(obraSel?obraSel:'Todas as obras')+' — histórico completo</div>'
     +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">'
     +'<thead><tr style="background:#16325C"><th style="text-align:left;padding:7px 12px;font-size:11px;color:#fff">Categoria</th>'
@@ -4251,6 +4272,53 @@ function exportarProjecaoXLS(){
   var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);
   XLSX.utils.book_append_sheet(wb,ws,'Projecao Mensal');
   XLSX.writeFile(wb,'Solucione_Projecao_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
+}
+// Exportar para Excel da Projeção de Resultado (pedido do Leonardo, 10/12/2026): planilha limpa,
+// com cabeçalho, indentação das despesas, linhas de total em destaque e cor condicional
+// (verde=positivo / vermelho=negativo) nos valores — igual à leitura da tela. Usa exatamente os
+// mesmos números já calculados em abrirResumoSocios() (window._rsExportRows/_rsExportMeta),
+// preenchidos toda vez que a aba Projeção de Resultado é redesenhada, então a planilha nunca pode
+// divergir do que está na tela.
+function exportarProjecaoResultadoXLS(){
+  var rowsData=window._rsExportRows,meta=window._rsExportMeta;
+  if(!rowsData||!rowsData.length){alert('Abra a aba Projeção de Resultado antes de exportar.');return;}
+  var temPermuta=rowsData.some(function(r){return !r.espacador&&r.perm!=null;});
+  var temEstoque=rowsData.some(function(r){return !r.espacador&&r.est!=null;});
+  var header=['Categoria','Realizado (R$)','Provisionado (R$)'];
+  if(temEstoque)header.push('Estoque (R$)');
+  if(temPermuta)header.push('Permuta de Unidade (R$)');
+  header.push('Total (R$)');
+  var aoa=[['PROJEÇÃO DE RESULTADO'],
+    ['Obra: '+meta.obra+'   |   A receber/a pagar em atraso: '+(meta.incluirAtraso?'incluídos':'fora')+(meta.dataEntrega?'   |   Data de corte: '+meta.dataEntrega:'')],
+    ['Gerado em '+new Date().toLocaleString('pt-BR')],
+    [],
+    header];
+  var firstDataRow=aoa.length; // índice (0-based) da 1ª linha de dado, pra formatação condicional
+  rowsData.forEach(function(r){
+    if(r.espacador){aoa.push([]);return;}
+    var linha=[(r.bold?r.label.toUpperCase():'   '+r.label),r.rz,r.pv];
+    if(temEstoque)linha.push(r.est==null?'—':r.est);
+    if(temPermuta)linha.push(r.perm==null?'—':r.perm);
+    linha.push(r.tot);
+    aoa.push(linha);
+  });
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);
+  var nCols=header.length;
+  ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:nCols-1}},{s:{r:1,c:0},e:{r:1,c:nCols-1}},{s:{r:2,c:0},e:{r:2,c:nCols-1}}];
+  ws['!cols']=[{wch:34}].concat(Array(nCols-1).fill({wch:20}));
+  // Cor condicional (verde=positivo / vermelho=negativo), igual à tela — aplicada via formato de
+  // número do Excel (funciona em qualquer versão do Excel/Sheets, sem depender de estilo de
+  // célula, que a biblioteca usada aqui não grava de forma confiável).
+  var numFmt='[Green]#,##0.00;[Red]-#,##0.00;0,00';
+  for(var r=firstDataRow;r<aoa.length;r++){
+    for(var c=1;c<nCols;c++){
+      var addr=XLSX.utils.encode_cell({r:r,c:c});
+      var cell=ws[addr];
+      if(cell&&typeof cell.v==='number')cell.z=numFmt;
+    }
+  }
+  XLSX.utils.book_append_sheet(wb,ws,'Projeção de Resultado');
+  XLSX.writeFile(wb,'Solucione_Projecao_Resultado_'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.xlsx');
 }
 function adicionarOrcamento(){const obra=document.getElementById('orc-obra').value.trim(),tot=document.getElementById('orc-totalizador').value.trim(),cod=document.getElementById('orc-codigo').value.trim(),desc=document.getElementById('orc-descricao').value.trim(),val=parseBRNum(document.getElementById('orc-valor').value);if(!obra||!desc||!val){alert('Preencha Obra, Descrição e Valor.');return;}DATA.orcamento.push({obra,totalizador:tot,codigo:cod,descricao:desc,valor:val});['orc-obra','orc-totalizador','orc-codigo','orc-descricao','orc-valor'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});renderOrcamentoTable();renderDtlh();}
 function fPct(r,o){return o?'<span style="font-size:10px;font-weight:600;color:'+(r/o>1?'#C0392B':'#1B6B35')+'">'+(r/o*100).toFixed(1)+'%</span>':'<span style="color:#ccc;font-size:10px">—</span>';}
